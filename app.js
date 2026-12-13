@@ -157,13 +157,10 @@
     return String(value).replace(/([\\;,":])/g, "\\$1");
   }
 
-  function buildWifiPayload(ssid, password, security, hidden) {
-    var payload = "WIFI:T:" + (security || "nopass") + ";S:" + escapeWifi(ssid) + ";";
-    if (security !== "nopass" && password) {
+  function buildWifiPayload(ssid, password) {
+    var payload = "WIFI:T:" + (password ? "WPA" : "nopass") + ";S:" + escapeWifi(ssid) + ";";
+    if (password) {
       payload += "P:" + escapeWifi(password) + ";";
-    }
-    if (hidden) {
-      payload += "H:true;";
     }
     return payload + ";";
   }
@@ -205,12 +202,6 @@
     return "WPA/WPA2/WPA3";
   }
 
-  function wifiSecurityValue(type) {
-    if (!type || /^nopass$/i.test(type)) return "nopass";
-    if (/^wep$/i.test(type)) return "WEP";
-    return "WPA";
-  }
-
   /* Encoder ------------------------------------------------------------ */
 
   var encodeText = $("encode-text");
@@ -218,9 +209,6 @@
   var wifiFields = $("wifi-fields");
   var wifiSsid = $("wifi-ssid");
   var wifiPassword = $("wifi-password");
-  var wifiPasswordHelp = $("wifi-password-help");
-  var wifiSecurity = $("wifi-security");
-  var wifiHidden = $("wifi-hidden");
   var wifiPreview = $("wifi-preview");
   var qrCanvas = $("qr-canvas");
   var qrTile = $("qr-tile");
@@ -247,37 +235,18 @@
     wifiFields.hidden = !wifi;
   }
 
-  function syncWifiSecurity() {
-    var open = wifiSecurity.value === "nopass";
-    wifiPassword.disabled = open;
-    if (open) {
-      wifiPassword.value = "";
-      wifiPasswordHelp.textContent = "Open networks have no password. The code only carries the network name.";
-    } else {
-      wifiPasswordHelp.textContent = "The password is inside the code as plain text. Anyone who scans it can read it.";
-    }
-  }
-
   function fillWifiForm(fields) {
     wifiSsid.value = fields.S || "";
-    wifiSecurity.value = wifiSecurityValue(fields.T);
     wifiPassword.value = fields.P || "";
-    wifiHidden.checked = /^true$/i.test(fields.H || "");
-    syncWifiSecurity();
   }
 
   function updateWifiPreview() {
     var ssid = wifiSsid.value.trim();
     if (!ssid) {
-      wifiPreview.textContent = "The code will carry the network name, password, and security type.";
+      wifiPreview.textContent = "The code will carry the network name and, if you add one, the password.";
       return;
     }
-    wifiPreview.textContent = "In the code: " + buildWifiPayload(
-      ssid,
-      wifiPassword.value,
-      wifiSecurity.value,
-      wifiHidden.checked
-    );
+    wifiPreview.textContent = "In the code: " + buildWifiPayload(ssid, wifiPassword.value);
   }
 
   /* Returns the string to encode, or null when the form is not ready. */
@@ -285,7 +254,7 @@
     if (currentMode() === "wifi") {
       var ssid = wifiSsid.value.trim();
       if (!ssid) return null;
-      return buildWifiPayload(ssid, wifiPassword.value, wifiSecurity.value, wifiHidden.checked);
+      return buildWifiPayload(ssid, wifiPassword.value);
     }
     return encodeText.value;
   }
@@ -372,11 +341,6 @@
 
   wifiSsid.addEventListener("input", scheduleRender);
   wifiPassword.addEventListener("input", scheduleRender);
-  wifiHidden.addEventListener("change", renderEncode);
-  wifiSecurity.addEventListener("change", function () {
-    syncWifiSecurity();
-    renderEncode();
-  });
 
   downloadPng.addEventListener("click", function () {
     if (!currentQR) return;
@@ -799,7 +763,6 @@
     /* The demo is decorative. The tool still works without it. */
   }
 
-  syncWifiSecurity();
   renderEncode();
 
   if (location.hash === "#encode") {

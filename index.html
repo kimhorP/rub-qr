@@ -136,30 +136,14 @@
 
           <div id="wifi-fields" hidden>
             <div class="field">
-              <label class="field-label" for="wifi-ssid">Network name (SSID)</label>
+              <label class="field-label" for="wifi-ssid">Network name</label>
               <input class="input" id="wifi-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="My network">
             </div>
 
             <div class="field">
-              <label class="field-label" for="wifi-password">Password</label>
-              <input class="input" id="wifi-password" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Network password">
-              <p class="field-help" id="wifi-password-help">The password is inside the code as plain text. Anyone who scans it can read it.</p>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="wifi-security">Security</label>
-              <select class="select" id="wifi-security">
-                <option value="WPA" selected>WPA/WPA2/WPA3</option>
-                <option value="WEP">WEP</option>
-                <option value="nopass">Open, no password</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <label class="check">
-                <input type="checkbox" id="wifi-hidden">
-                <span>Hidden network</span>
-              </label>
+              <label class="field-label" for="wifi-password">Password <span class="label-note">(optional)</span></label>
+              <input class="input" id="wifi-password" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Leave blank for an open network">
+              <p class="field-help">The password is stored in the code as plain text. Anyone who scans it can read it.</p>
             </div>
 
             <p class="payload-preview" id="wifi-preview"></p>
