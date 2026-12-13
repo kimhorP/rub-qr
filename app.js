@@ -1,4 +1,4 @@
-/* rub-qr: everything runs in the browser. No network calls, no storage. */
+/* RubQR: everything runs in the browser. No network calls, no storage. */
 (function () {
   "use strict";
 
@@ -43,7 +43,6 @@
     });
 
     if (index === 1) {
-      encodeText.focus({ preventScroll: true });
       history.replaceState(null, "", "#encode");
     } else {
       stopCamera();
@@ -149,10 +148,82 @@
     }, 1000);
   }
 
+  /* Wi-Fi payloads ------------------------------------------------------ */
+
+  /* The de facto Wi-Fi QR format: WIFI:T:WPA;S:name;P:password;H:true;;
+     Backslash, semicolon, comma, colon, and quote are escaped with a
+     backslash inside the values. */
+  function escapeWifi(value) {
+    return String(value).replace(/([\\;,":])/g, "\\$1");
+  }
+
+  function buildWifiPayload(ssid, password, security, hidden) {
+    var payload = "WIFI:T:" + (security || "nopass") + ";S:" + escapeWifi(ssid) + ";";
+    if (security !== "nopass" && password) {
+      payload += "P:" + escapeWifi(password) + ";";
+    }
+    if (hidden) {
+      payload += "H:true;";
+    }
+    return payload + ";";
+  }
+
+  function parseWifiPayload(text) {
+    if (!/^WIFI:/i.test(text)) return null;
+
+    var rest = text.slice(5);
+    var fields = {};
+    var key = "";
+    var value = "";
+    var readingValue = false;
+
+    for (var i = 0; i < rest.length; i += 1) {
+      var ch = rest.charAt(i);
+      if (ch === "\\" && i + 1 < rest.length) {
+        value += rest.charAt(i + 1);
+        i += 1;
+      } else if (ch === ";") {
+        if (key) fields[key.toUpperCase()] = value;
+        key = "";
+        value = "";
+        readingValue = false;
+      } else if (ch === ":" && !readingValue) {
+        key = value;
+        value = "";
+        readingValue = true;
+      } else {
+        value += ch;
+      }
+    }
+
+    return fields;
+  }
+
+  function wifiSecurityLabel(type) {
+    if (!type || /^nopass$/i.test(type)) return "Open network";
+    if (/^wep$/i.test(type)) return "WEP";
+    return "WPA/WPA2/WPA3";
+  }
+
+  function wifiSecurityValue(type) {
+    if (!type || /^nopass$/i.test(type)) return "nopass";
+    if (/^wep$/i.test(type)) return "WEP";
+    return "WPA";
+  }
+
   /* Encoder ------------------------------------------------------------ */
 
   var encodeText = $("encode-text");
+  var textField = $("text-field");
+  var wifiFields = $("wifi-fields");
+  var wifiSsid = $("wifi-ssid");
+  var wifiPassword = $("wifi-password");
+  var wifiPasswordHelp = $("wifi-password-help");
+  var wifiSecurity = $("wifi-security");
+  var wifiHidden = $("wifi-hidden");
+  var wifiPreview = $("wifi-preview");
   var qrCanvas = $("qr-canvas");
+  var qrTile = $("qr-tile");
   var qrMeta = $("qr-meta");
   var encodeStatus = $("encode-status");
   var encodeError = $("encode-error");
@@ -166,12 +237,78 @@
     return document.querySelector('input[name="ecc"]:checked').value;
   }
 
+  function currentMode() {
+    return document.querySelector('input[name="mode"]:checked').value;
+  }
+
+  function syncModeFields() {
+    var wifi = currentMode() === "wifi";
+    textField.hidden = wifi;
+    wifiFields.hidden = !wifi;
+  }
+
+  function syncWifiSecurity() {
+    var open = wifiSecurity.value === "nopass";
+    wifiPassword.disabled = open;
+    if (open) {
+      wifiPassword.value = "";
+      wifiPasswordHelp.textContent = "Open networks have no password. The code only carries the network name.";
+    } else {
+      wifiPasswordHelp.textContent = "The password is inside the code as plain text. Anyone who scans it can read it.";
+    }
+  }
+
+  function fillWifiForm(fields) {
+    wifiSsid.value = fields.S || "";
+    wifiSecurity.value = wifiSecurityValue(fields.T);
+    wifiPassword.value = fields.P || "";
+    wifiHidden.checked = /^true$/i.test(fields.H || "");
+    syncWifiSecurity();
+  }
+
+  function updateWifiPreview() {
+    var ssid = wifiSsid.value.trim();
+    if (!ssid) {
+      wifiPreview.textContent = "The code will carry the network name, password, and security type.";
+      return;
+    }
+    wifiPreview.textContent = "In the code: " + buildWifiPayload(
+      ssid,
+      wifiPassword.value,
+      wifiSecurity.value,
+      wifiHidden.checked
+    );
+  }
+
+  /* Returns the string to encode, or null when the form is not ready. */
+  function contentText() {
+    if (currentMode() === "wifi") {
+      var ssid = wifiSsid.value.trim();
+      if (!ssid) return null;
+      return buildWifiPayload(ssid, wifiPassword.value, wifiSecurity.value, wifiHidden.checked);
+    }
+    return encodeText.value;
+  }
+
   function renderEncode() {
-    var text = encodeText.value;
+    var text = contentText();
     var ecc = currentECC();
 
     encodeError.hidden = true;
     encodeError.textContent = "";
+    updateWifiPreview();
+    qrTile.classList.add("is-empty");
+
+    if (text === null) {
+      currentQR = null;
+      qrCanvas.getContext("2d").clearRect(0, 0, qrCanvas.width, qrCanvas.height);
+      qrMeta.textContent = "Add the network name to make a code";
+      encodeStatus.hidden = false;
+      encodeStatus.textContent = "Waiting for a network name";
+      downloadPng.disabled = true;
+      downloadSvg.disabled = true;
+      return;
+    }
 
     if (!text) {
       currentQR = null;
@@ -202,6 +339,7 @@
     }
 
     currentQR = qr;
+    qrTile.classList.remove("is-empty");
     drawOnCanvas(qrCanvas, qr, maxScaleFor(qrCanvas, qr));
 
     var bytes = new TextEncoder().encode(text).length;
@@ -225,6 +363,21 @@
     input.addEventListener("change", renderEncode);
   });
 
+  document.querySelectorAll('input[name="mode"]').forEach(function (input) {
+    input.addEventListener("change", function () {
+      syncModeFields();
+      renderEncode();
+    });
+  });
+
+  wifiSsid.addEventListener("input", scheduleRender);
+  wifiPassword.addEventListener("input", scheduleRender);
+  wifiHidden.addEventListener("change", renderEncode);
+  wifiSecurity.addEventListener("change", function () {
+    syncWifiSecurity();
+    renderEncode();
+  });
+
   downloadPng.addEventListener("click", function () {
     if (!currentQR) return;
     var target = parseInt(pngSize.value, 10);
@@ -234,7 +387,7 @@
 
     drawOnCanvas(canvas, currentQR, scale);
     canvas.toBlob(function (blob) {
-      if (blob) saveBlob(blob, "rub-qr.png");
+      if (blob) saveBlob(blob, "RubQR.png");
       else toast("Could not build the PNG");
     }, "image/png");
   });
@@ -242,7 +395,7 @@
   downloadSvg.addEventListener("click", function () {
     if (!currentQR) return;
     var blob = new Blob([buildSVG(currentQR)], { type: "image/svg+xml" });
-    saveBlob(blob, "rub-qr.svg");
+    saveBlob(blob, "RubQR.svg");
   });
 
   /* Decoder ------------------------------------------------------------ */
@@ -256,6 +409,7 @@
   var demo = $("decode-demo");
   var preview = $("preview-img");
   var result = $("decode-result");
+  var resultLabel = document.querySelector(".result-label");
   var resultText = $("result-text");
   var resultMeta = $("result-meta");
   var decodeStatus = $("decode-status");
@@ -302,8 +456,15 @@
     resultText.textContent = payload || "(empty payload)";
     resultText.scrollTop = 0;
 
-    var length = Array.from(payload).length;
-    resultMeta.textContent = length + (length === 1 ? " character" : " characters");
+    var wifi = parseWifiPayload(payload);
+    if (wifi) {
+      resultLabel.textContent = "Wi-Fi network";
+      resultMeta.textContent = (wifi.S || "No network name") + " · " + wifiSecurityLabel(wifi.T);
+    } else {
+      var length = Array.from(payload).length;
+      resultLabel.textContent = "Scanned text";
+      resultMeta.textContent = length + (length === 1 ? " character" : " characters");
+    }
 
     var linked = false;
     if (/^https?:\/\//i.test(payload)) {
@@ -605,12 +766,28 @@
     });
   });
 
+  function setEncodeMode(mode) {
+    document.querySelectorAll('input[name="mode"]').forEach(function (input) {
+      input.checked = input.value === mode;
+    });
+    syncModeFields();
+  }
+
   toEncode.addEventListener("click", function () {
     if (!currentPayload) return;
-    encodeText.value = currentPayload;
+    var wifi = parseWifiPayload(currentPayload);
+
+    if (wifi) {
+      fillWifiForm(wifi);
+      setEncodeMode("wifi");
+    } else {
+      encodeText.value = currentPayload;
+      setEncodeMode("text");
+    }
+
     selectTab(1, false);
     renderEncode();
-    toast("Moved to the encoder");
+    toast(wifi ? "Wi-Fi details moved to Create QR" : "Moved to Create QR");
   });
 
   /* Demo and boot ------------------------------------------------------ */
@@ -622,7 +799,7 @@
     /* The demo is decorative. The tool still works without it. */
   }
 
-  encodeText.value = SITE_URL;
+  syncWifiSecurity();
   renderEncode();
 
   if (location.hash === "#encode") {

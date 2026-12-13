@@ -491,12 +491,30 @@ kbd {
 
 .qr-tile-large {
   padding: 16px;
+  position: relative;
 }
 
 .qr-tile-large canvas {
   width: min(360px, 100%);
   height: auto;
   image-rendering: pixelated;
+}
+
+.qr-tile-large.is-empty canvas {
+  visibility: hidden;
+}
+
+.qr-tile-large.is-empty::after {
+  content: "Your code appears here";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 28px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .demo-caption {
@@ -630,7 +648,8 @@ kbd {
 }
 
 .textarea,
-.select {
+.select,
+.input {
   width: 100%;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
@@ -641,13 +660,19 @@ kbd {
   line-height: 1.55;
 }
 
+.input {
+  height: 40px;
+  padding: 0 12px;
+}
+
 .textarea {
   padding: 12px;
   resize: vertical;
   min-height: 116px;
 }
 
-.textarea::placeholder {
+.textarea::placeholder,
+.input::placeholder {
   color: var(--muted);
 }
 
@@ -657,10 +682,17 @@ kbd {
 }
 
 .textarea:focus,
-.select:focus {
+.select:focus,
+.input:focus {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
   border-color: var(--accent);
+}
+
+.input:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: not-allowed;
 }
 
 .field-help {
@@ -670,12 +702,41 @@ kbd {
   line-height: 1.45;
 }
 
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.payload-preview {
+  margin: 0 0 20px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .segmented {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   overflow: hidden;
+}
+
+.segmented-2 {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .segment {

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>rub-qr: read and write QR codes in your browser</title>
-  <meta name="description" content="A QR decoder and encoder that runs entirely in your browser. Read the text out of any QR image, or turn any text into a QR. Nothing is uploaded.">
-  <meta property="og:title" content="rub-qr: read and write QR codes in your browser">
+  <title>RubQR: read and write QR codes in your browser</title>
+  <meta name="description" content="A QR scanner and generator that runs entirely in your browser. Read the text out of any QR image, or turn any text or Wi-Fi details into a QR. Nothing is uploaded.">
+  <meta property="og:title" content="RubQR: read and write QR codes in your browser">
   <meta property="og:description" content="Read the text out of any QR image, or turn any text into a QR. No uploads, no accounts, no tracking.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kimhorp.github.io/rub-qr/">
@@ -18,7 +18,7 @@
   <a class="skip-link" href="#tool">Skip to the tool</a>
 
   <header class="site-head">
-    <a class="brand" href="./" aria-label="rub-qr home">
+    <a class="brand" href="./" aria-label="RubQR home">
       <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
         <rect x="4" y="4" width="2" height="2" fill="currentColor"/>
@@ -31,7 +31,7 @@
         <rect x="13" y="19" width="3" height="3" fill="currentColor"/>
         <rect x="19" y="19" width="3" height="3" fill="currentColor"/>
       </svg>
-      <span class="brand-name">rub-qr</span>
+      <span class="brand-name">RubQR</span>
       <span class="brand-khmer" lang="km">រូប</span>
     </a>
 
@@ -43,14 +43,14 @@
   <main>
     <section class="intro">
       <h1>Read any QR.<br>Write any QR.</h1>
-      <p class="intro-note">A decoder and encoder that runs entirely in this tab. No uploads, no accounts, no tracking.</p>
+      <p class="intro-note">A scanner and generator that runs entirely in this tab. No uploads, no accounts, no tracking.</p>
     </section>
 
     <section class="tool" id="tool" aria-label="QR tool">
       <div class="tool-bar">
         <div class="tabs" role="tablist" aria-label="Tool mode">
-          <button class="tab" id="tab-decode" type="button" role="tab" aria-selected="true" aria-controls="panel-decode">Decode</button>
-          <button class="tab" id="tab-encode" type="button" role="tab" aria-selected="false" aria-controls="panel-encode" tabindex="-1">Encode</button>
+          <button class="tab" id="tab-decode" type="button" role="tab" aria-selected="true" aria-controls="panel-decode">Scan QR</button>
+          <button class="tab" id="tab-encode" type="button" role="tab" aria-selected="false" aria-controls="panel-encode" tabindex="-1">Create QR</button>
         </div>
       </div>
 
@@ -80,7 +80,7 @@
           <div class="stage-view">
             <div class="demo" id="decode-demo">
               <div class="qr-tile">
-                <canvas id="demo-canvas" width="240" height="240" role="img" aria-label="A QR code that encodes this site's address"></canvas>
+                <canvas id="demo-canvas" width="240" height="240" role="img" aria-label="A QR code that points to this site's address"></canvas>
               </div>
               <p class="demo-caption">This page made that code. Drop another to read it, or point a phone at this one.</p>
             </div>
@@ -94,13 +94,13 @@
 
             <div class="result" id="decode-result" hidden>
               <div class="result-head">
-                <span class="result-label">Decoded text</span>
+                <span class="result-label">Scanned text</span>
                 <span class="result-meta" id="result-meta"></span>
               </div>
               <pre class="result-text" id="result-text" tabindex="0"></pre>
               <div class="action-row">
                 <button class="btn btn-primary" id="copy-text" type="button">Copy text</button>
-                <button class="btn" id="to-encode" type="button">Use in encoder</button>
+                <button class="btn" id="to-encode" type="button">Edit in Create QR</button>
                 <a class="btn" id="open-link" href="#" target="_blank" rel="noopener noreferrer nofollow" hidden>Open link</a>
               </div>
             </div>
@@ -116,12 +116,53 @@
       <div class="tool-grid" id="panel-encode" role="tabpanel" aria-labelledby="tab-encode" hidden>
         <div class="controls">
           <h2 class="panel-title">Make a code</h2>
-          <p class="panel-sub">Paste a link, some text, or a KHQR payload. The code updates as you type.</p>
+          <p class="panel-sub">Paste a link or some text, or fill in Wi-Fi details. The code updates as you type.</p>
 
-          <div class="field">
-            <label class="field-label" for="encode-text">Text or link</label>
-            <textarea class="textarea" id="encode-text" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste anything here"></textarea>
-            <p class="field-help" id="encode-help">Khmer text and emoji are encoded as UTF-8.</p>
+          <fieldset class="field">
+            <legend class="field-label">Content</legend>
+            <div class="segmented segmented-2" id="mode-group">
+              <label class="segment"><input type="radio" name="mode" value="text" checked><span>Text</span></label>
+              <label class="segment"><input type="radio" name="mode" value="wifi"><span>Wi-Fi</span></label>
+            </div>
+          </fieldset>
+
+          <div id="text-field">
+            <div class="field">
+              <label class="field-label" for="encode-text">Text or link</label>
+              <textarea class="textarea" id="encode-text" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste anything here"></textarea>
+              <p class="field-help" id="encode-help">Khmer text and emoji are stored as UTF-8.</p>
+            </div>
+          </div>
+
+          <div id="wifi-fields" hidden>
+            <div class="field">
+              <label class="field-label" for="wifi-ssid">Network name (SSID)</label>
+              <input class="input" id="wifi-ssid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="My network">
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="wifi-password">Password</label>
+              <input class="input" id="wifi-password" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Network password">
+              <p class="field-help" id="wifi-password-help">The password is inside the code as plain text. Anyone who scans it can read it.</p>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="wifi-security">Security</label>
+              <select class="select" id="wifi-security">
+                <option value="WPA" selected>WPA/WPA2/WPA3</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">Open, no password</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" id="wifi-hidden">
+                <span>Hidden network</span>
+              </label>
+            </div>
+
+            <p class="payload-preview" id="wifi-preview"></p>
           </div>
 
           <fieldset class="field">
@@ -151,7 +192,7 @@
           <p class="stage-status" id="encode-status" aria-live="polite" hidden></p>
 
           <div class="stage-view">
-            <div class="qr-tile qr-tile-large">
+            <div class="qr-tile qr-tile-large" id="qr-tile">
               <canvas id="qr-canvas" width="320" height="320" role="img" aria-label="QR code preview"></canvas>
             </div>
             <p class="qr-meta" id="qr-meta"></p>
@@ -172,7 +213,7 @@
   </main>
 
   <footer class="site-foot">
-    <p class="foot-brand">rub-qr</p>
+    <p class="foot-brand">RubQR</p>
     <p>MIT licensed.</p>
     <p>
       <a class="foot-github" href="https://github.com/kimhorP/rub-qr" rel="noopener" aria-label="GitHub: kimhorP">
