@@ -1,4 +1,4 @@
-/* RubQR: everything runs in the browser. No network calls, no storage. */
+/* RubQR: everything runs in the browser. No network calls. */
 (function () {
   "use strict";
 
@@ -24,6 +24,49 @@
       el.classList.remove("is-visible");
     }, 1800);
   }
+
+  /* Theme -------------------------------------------------------------- */
+
+  var THEME_KEY = "rubqr-theme";
+  var themeToggle = $("theme-toggle");
+  var themeColorMetas = document.querySelectorAll('meta[name="theme-color"]');
+  var systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function storedTheme() {
+    try {
+      var value = localStorage.getItem(THEME_KEY);
+      return value === "light" || value === "dark" ? value : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    themeToggle.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    themeToggle.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    themeColorMetas.forEach(function (meta) {
+      meta.setAttribute("content", theme === "dark" ? "#121410" : "#f4f5f1");
+    });
+  }
+
+  themeToggle.addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch (error) {
+      /* The theme still changes for this visit. */
+    }
+  });
+
+  systemTheme.addEventListener("change", function (event) {
+    if (!storedTheme()) {
+      applyTheme(event.matches ? "dark" : "light");
+    }
+  });
+
+  applyTheme(document.documentElement.getAttribute("data-theme") || (systemTheme.matches ? "dark" : "light"));
 
   /* Tabs --------------------------------------------------------------- */
 
@@ -196,12 +239,6 @@
     return fields;
   }
 
-  function wifiSecurityLabel(type) {
-    if (!type || /^nopass$/i.test(type)) return "Open network";
-    if (/^wep$/i.test(type)) return "WEP";
-    return "WPA/WPA2/WPA3";
-  }
-
   /* Encoder ------------------------------------------------------------ */
 
   var encodeText = $("encode-text");
@@ -212,8 +249,6 @@
   var wifiPreview = $("wifi-preview");
   var qrCanvas = $("qr-canvas");
   var qrTile = $("qr-tile");
-  var qrMeta = $("qr-meta");
-  var encodeStatus = $("encode-status");
   var encodeError = $("encode-error");
   var downloadPng = $("download-png");
   var downloadSvg = $("download-svg");
@@ -271,9 +306,6 @@
     if (text === null) {
       currentQR = null;
       qrCanvas.getContext("2d").clearRect(0, 0, qrCanvas.width, qrCanvas.height);
-      qrMeta.textContent = "Add the network name to make a code";
-      encodeStatus.hidden = false;
-      encodeStatus.textContent = "Waiting for a network name";
       downloadPng.disabled = true;
       downloadSvg.disabled = true;
       return;
@@ -282,9 +314,6 @@
     if (!text) {
       currentQR = null;
       qrCanvas.getContext("2d").clearRect(0, 0, qrCanvas.width, qrCanvas.height);
-      qrMeta.textContent = "Type or paste something to make a code";
-      encodeStatus.hidden = false;
-      encodeStatus.textContent = "Waiting for text";
       downloadPng.disabled = true;
       downloadSvg.disabled = true;
       return;
@@ -296,9 +325,6 @@
     } catch (error) {
       currentQR = null;
       qrCanvas.getContext("2d").clearRect(0, 0, qrCanvas.width, qrCanvas.height);
-      qrMeta.textContent = "No code to show";
-      encodeStatus.hidden = false;
-      encodeStatus.textContent = "Too much text";
       downloadPng.disabled = true;
       downloadSvg.disabled = true;
       encodeError.hidden = false;
@@ -311,13 +337,6 @@
     qrTile.classList.remove("is-empty");
     drawOnCanvas(qrCanvas, qr, maxScaleFor(qrCanvas, qr));
 
-    var bytes = new TextEncoder().encode(text).length;
-    var count = qr.getModuleCount();
-    var version = (count - 17) / 4;
-    qrMeta.textContent = "Version " + version + ", " + count + " by " + count +
-      " modules, " + bytes + " bytes, correction " + ecc;
-    encodeStatus.hidden = true;
-    encodeStatus.textContent = "";
     downloadPng.disabled = false;
     downloadSvg.disabled = false;
   }
@@ -373,9 +392,7 @@
   var demo = $("decode-demo");
   var preview = $("preview-img");
   var result = $("decode-result");
-  var resultLabel = document.querySelector(".result-label");
   var resultText = $("result-text");
-  var resultMeta = $("result-meta");
   var decodeStatus = $("decode-status");
   var decodeError = $("decode-error");
   var decodeEmptyError = $("decode-empty-error");
@@ -419,16 +436,6 @@
     currentPayload = payload;
     resultText.textContent = payload || "(empty payload)";
     resultText.scrollTop = 0;
-
-    var wifi = parseWifiPayload(payload);
-    if (wifi) {
-      resultLabel.textContent = "Wi-Fi network";
-      resultMeta.textContent = (wifi.S || "No network name") + " · " + wifiSecurityLabel(wifi.T);
-    } else {
-      var length = Array.from(payload).length;
-      resultLabel.textContent = "Scanned text";
-      resultMeta.textContent = length + (length === 1 ? " character" : " characters");
-    }
 
     var linked = false;
     if (/^https?:\/\//i.test(payload)) {
@@ -607,7 +614,7 @@
     if (decodeStage.getAttribute("data-state") === "camera") {
       var restoreView = viewBeforeCamera || (previewURL ? "preview" : "demo");
       setDecodeView(restoreView);
-      decodeStatus.textContent = statusBeforeCamera || "Waiting for an image";
+      decodeStatus.textContent = statusBeforeCamera;
     }
   }
 

@@ -10,10 +10,22 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kimhorp.github.io/rub-qr/">
   <meta name="theme-color" content="#f4f5f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#131512" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#121410" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      var theme = "";
+      try {
+        theme = localStorage.getItem("rubqr-theme") || "";
+      } catch (error) {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <!-- Bump the ?v= value when styles.css or app.js changes. -->
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <a class="skip-link" href="#tool">Skip to the tool</a>
@@ -38,6 +50,15 @@
 
     <nav class="site-nav" aria-label="Site">
       <a href="https://github.com/kimhorP/rub-qr" rel="noopener">Source</a>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>
+        </svg>
+      </button>
     </nav>
   </header>
 
@@ -76,14 +97,13 @@
         </div>
 
         <div class="stage" id="decode-stage" data-state="empty">
-          <p class="stage-status" id="decode-status" aria-live="polite">Waiting for an image</p>
+          <p class="stage-status" id="decode-status" aria-live="polite"></p>
 
           <div class="stage-view">
             <div class="demo" id="decode-demo">
               <div class="qr-tile">
                 <canvas id="demo-canvas" width="240" height="240" role="img" aria-label="A QR code that points to this site's address"></canvas>
               </div>
-              <p class="demo-caption">This page made that code. Drop another to read it, or point a phone at this one.</p>
             </div>
 
             <img class="loaded-image" id="preview-img" alt="" hidden>
@@ -94,10 +114,6 @@
             </div>
 
             <div class="result" id="decode-result" hidden>
-              <div class="result-head">
-                <span class="result-label">Scanned text</span>
-                <span class="result-meta" id="result-meta"></span>
-              </div>
               <pre class="result-text" id="result-text" tabindex="0"></pre>
               <div class="action-row">
                 <button class="btn btn-primary" id="copy-text" type="button">Copy text</button>
@@ -174,13 +190,10 @@
         </div>
 
         <div class="stage stage-encode" id="encode-stage" data-state="ready">
-          <p class="stage-status" id="encode-status" aria-live="polite" hidden></p>
-
           <div class="stage-view">
             <div class="qr-tile qr-tile-large" id="qr-tile">
               <canvas id="qr-canvas" width="320" height="320" role="img" aria-label="QR code preview"></canvas>
             </div>
-            <p class="qr-meta" id="qr-meta"></p>
             <div class="action-row action-row-center">
               <button class="btn btn-primary" id="download-png" type="button">Download PNG</button>
               <button class="btn" id="download-svg" type="button">Download SVG</button>
@@ -214,6 +227,6 @@
 
   <script src="vendor/jsQR.js"></script>
   <script src="vendor/qrcode.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

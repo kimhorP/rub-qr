@@ -36,8 +36,8 @@ Both directions can run locally in a browser tab. RubQR reads the payload from a
 - **Wi-Fi codes.** Enter the network name and, if the network has one, the password. Leave the password blank for an open network. Most phone cameras offer to join the network from the code.
 - **Round trip.** Send a scanned payload straight to Create QR. A scanned Wi-Fi code refills the network name and password fields.
 - **Downloads.** PNG at 512, 1024, or 2048 px, or an SVG.
-- **Privacy by construction.** No uploads, accounts, analytics, cookies, or stored history.
-- **Light and dark themes** that follow the system preference.
+- **Privacy by construction.** No uploads, accounts, analytics, cookies, or stored history. The theme choice is the only setting saved, and it stays in this browser.
+- **Light and dark themes**, with a sun and moon toggle that remembers your choice.
 
 ## How it works
 

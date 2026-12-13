@@ -48,7 +48,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #121410;
     --surface: #191c17;
     --surface-2: #20241d;
@@ -64,6 +64,23 @@
     --focus: #7ad19d;
     --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 24px 48px -32px rgba(0, 0, 0, 0.85);
   }
+}
+
+:root[data-theme="dark"] {
+  --bg: #121410;
+  --surface: #191c17;
+  --surface-2: #20241d;
+  --ink: #eef0e8;
+  --ink-soft: #c3c8bc;
+  --muted: #99a191;
+  --line: #2b3028;
+  --line-strong: #434b3f;
+  --accent: #7ad19d;
+  --accent-ink: #a4e4bd;
+  --accent-soft: #1e3327;
+  --danger: #ff9d80;
+  --focus: #7ad19d;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 24px 48px -32px rgba(0, 0, 0, 0.85);
 }
 
 *,
@@ -216,6 +233,41 @@ a:hover {
 
 .site-nav a:hover {
   color: var(--ink);
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.theme-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.theme-icon-sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon-sun {
+  display: block;
+}
+
+:root[data-theme="dark"] .theme-icon-moon {
+  display: none;
 }
 
 /* Intro */
@@ -517,14 +569,6 @@ kbd {
   text-align: center;
 }
 
-.demo-caption {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-  max-width: 30ch;
-}
-
 .loaded-image {
   max-width: 100%;
   max-height: 430px;
@@ -576,25 +620,6 @@ kbd {
   gap: 12px;
   align-self: stretch;
   align-content: start;
-}
-
-.result-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.result-label {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11.5px;
-}
-
-.result-meta {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11.5px;
 }
 
 .result-text {
@@ -777,14 +802,6 @@ kbd {
   flex-direction: column;
   justify-content: center;
   gap: 20px;
-}
-
-.qr-meta {
-  margin: 0;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11.5px;
-  text-align: center;
 }
 
 /* Privacy statement */
