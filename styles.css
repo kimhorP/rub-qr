@@ -716,6 +716,10 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.payload-preview:empty {
+  display: none;
+}
+
 .segmented {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

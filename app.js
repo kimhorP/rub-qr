@@ -243,7 +243,7 @@
   function updateWifiPreview() {
     var ssid = wifiSsid.value.trim();
     if (!ssid) {
-      wifiPreview.textContent = "The code will carry the network name and, if you add one, the password.";
+      wifiPreview.textContent = "";
       return;
     }
     wifiPreview.textContent = "In the code: " + buildWifiPayload(ssid, wifiPassword.value);
