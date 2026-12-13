@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rub-qr: read and write QR codes in your browser</title>
+  <meta name="description" content="A QR decoder and encoder that runs entirely in your browser. Read the text out of any QR image, or turn any text into a QR. Nothing is uploaded.">
+  <meta property="og:title" content="rub-qr: read and write QR codes in your browser">
+  <meta property="og:description" content="Read the text out of any QR image, or turn any text into a QR. No uploads, no accounts, no tracking.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kimhorp.github.io/rub-qr/">
+  <meta name="theme-color" content="#f4f5f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131512" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#tool">Skip to the tool</a>
+
+  <header class="site-head">
+    <a class="brand" href="./" aria-label="rub-qr home">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="4" y="4" width="2" height="2" fill="currentColor"/>
+        <rect x="15.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="18" y="4" width="2" height="2" fill="currentColor"/>
+        <rect x="1.5" y="15.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="4" y="18" width="2" height="2" fill="currentColor"/>
+        <rect x="13" y="13" width="3" height="3" fill="currentColor"/>
+        <rect x="19" y="13" width="3" height="3" fill="currentColor"/>
+        <rect x="13" y="19" width="3" height="3" fill="currentColor"/>
+        <rect x="19" y="19" width="3" height="3" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">rub-qr</span>
+      <span class="brand-khmer" lang="km">រូប</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Site">
+      <a href="https://github.com/kimhorP/rub-qr" rel="noopener">Source</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Read any QR.<br>Write any QR.</h1>
+      <p class="intro-note">A decoder and encoder that runs entirely in this tab. No uploads, no accounts, no tracking.</p>
+    </section>
+
+    <section class="tool" id="tool" aria-label="QR tool">
+      <div class="tool-bar">
+        <div class="tabs" role="tablist" aria-label="Tool mode">
+          <button class="tab" id="tab-decode" type="button" role="tab" aria-selected="true" aria-controls="panel-decode">Decode</button>
+          <button class="tab" id="tab-encode" type="button" role="tab" aria-selected="false" aria-controls="panel-encode" tabindex="-1">Encode</button>
+        </div>
+      </div>
+
+      <div class="tool-grid" id="panel-decode" role="tabpanel" aria-labelledby="tab-decode">
+        <div class="controls">
+          <h2 class="panel-title">Read a code</h2>
+          <p class="panel-sub">Drop a screenshot, choose a photo, or scan with the camera.</p>
+
+          <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="drop-hint">
+            <span class="drop-title">Drop an image here</span>
+            <span class="drop-hint" id="drop-hint">PNG, JPEG, WebP, or GIF, up to 20 MB</span>
+          </div>
+          <input class="visually-hidden" type="file" id="file" accept="image/*" tabindex="-1" aria-hidden="true">
+
+          <div class="action-row">
+            <button class="btn btn-primary" id="pick" type="button">Choose image</button>
+            <button class="btn" id="camera" type="button" aria-pressed="false">Use camera</button>
+          </div>
+
+          <p class="hint">You can also paste a screenshot with <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>
+          <p class="form-error" id="decode-error" role="alert" hidden></p>
+        </div>
+
+        <div class="stage" id="decode-stage" data-state="empty">
+          <p class="stage-status" id="decode-status" aria-live="polite">Waiting for an image</p>
+
+          <div class="stage-view">
+            <div class="demo" id="decode-demo">
+              <div class="qr-tile">
+                <canvas id="demo-canvas" width="240" height="240" role="img" aria-label="A QR code that encodes this site's address"></canvas>
+              </div>
+              <p class="demo-caption">This page made that code. Drop another to read it, or point a phone at this one.</p>
+            </div>
+
+            <img class="loaded-image" id="preview-img" alt="" hidden>
+
+            <div class="camera" id="camera-wrap" hidden>
+              <video id="video" playsinline muted aria-label="Camera preview"></video>
+              <div class="scan-line" aria-hidden="true"></div>
+            </div>
+
+            <div class="result" id="decode-result" hidden>
+              <div class="result-head">
+                <span class="result-label">Decoded text</span>
+                <span class="result-meta" id="result-meta"></span>
+              </div>
+              <pre class="result-text" id="result-text" tabindex="0"></pre>
+              <div class="action-row">
+                <button class="btn btn-primary" id="copy-text" type="button">Copy text</button>
+                <button class="btn" id="to-encode" type="button">Use in encoder</button>
+                <a class="btn" id="open-link" href="#" target="_blank" rel="noopener noreferrer nofollow" hidden>Open link</a>
+              </div>
+            </div>
+
+            <div class="empty-error" id="decode-empty-error" hidden>
+              <p class="empty-error-title">No code found</p>
+              <p class="empty-error-body" id="decode-empty-error-body">Try a sharper image, keep the whole code in frame, and leave some white space around it.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tool-grid" id="panel-encode" role="tabpanel" aria-labelledby="tab-encode" hidden>
+        <div class="controls">
+          <h2 class="panel-title">Make a code</h2>
+          <p class="panel-sub">Paste a link, some text, or a KHQR payload. The code updates as you type.</p>
+
+          <div class="field">
+            <label class="field-label" for="encode-text">Text or link</label>
+            <textarea class="textarea" id="encode-text" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste anything here"></textarea>
+            <p class="field-help" id="encode-help">Khmer text and emoji are encoded as UTF-8.</p>
+          </div>
+
+          <fieldset class="field">
+            <legend class="field-label">Error correction</legend>
+            <div class="segmented" id="ecc-group">
+              <label class="segment"><input type="radio" name="ecc" value="L"><span>L</span></label>
+              <label class="segment"><input type="radio" name="ecc" value="M" checked><span>M</span></label>
+              <label class="segment"><input type="radio" name="ecc" value="Q"><span>Q</span></label>
+              <label class="segment"><input type="radio" name="ecc" value="H"><span>H</span></label>
+            </div>
+            <p class="field-help">Higher correction survives more damage, but holds less text.</p>
+          </fieldset>
+
+          <div class="field">
+            <label class="field-label" for="png-size">PNG size</label>
+            <select class="select" id="png-size">
+              <option value="512">512 px</option>
+              <option value="1024" selected>1024 px</option>
+              <option value="2048">2048 px</option>
+            </select>
+          </div>
+
+          <p class="form-error" id="encode-error" role="alert" hidden></p>
+        </div>
+
+        <div class="stage stage-encode" id="encode-stage" data-state="ready">
+          <p class="stage-status" id="encode-status" aria-live="polite" hidden></p>
+
+          <div class="stage-view">
+            <div class="qr-tile qr-tile-large">
+              <canvas id="qr-canvas" width="320" height="320" role="img" aria-label="QR code preview"></canvas>
+            </div>
+            <p class="qr-meta" id="qr-meta"></p>
+            <div class="action-row action-row-center">
+              <button class="btn btn-primary" id="download-png" type="button">Download PNG</button>
+              <button class="btn" id="download-svg" type="button">Download SVG</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Everything stays in this tab.</h2>
+      <p>There is no server to upload to. The page loads its fonts and two open-source libraries, then makes no further network requests. No cookies, no analytics, no error reporting.</p>
+      <p class="privacy-link"><a href="https://github.com/kimhorP/rub-qr" rel="noopener">Read the source</a></p>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p class="foot-brand">rub-qr</p>
+    <p>MIT licensed.</p>
+    <p>
+      <a class="foot-github" href="https://github.com/kimhorP/rub-qr" rel="noopener" aria-label="GitHub: kimhorP">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+        </svg>
+        <span>kimhorP</span>
+      </a>
+    </p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/jsQR.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
